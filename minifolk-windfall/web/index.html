@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#3f7f25">
+<!--pwa-->
+<title>Minifolk Windfall</title>
+<style>
+:root{
+  --ink:#3d2a1f; --ink2:#6a4a32; --paper:#fbf3df; --paper2:#f4e4bc; --paper3:#ead6a6;
+  --wood:#8a5a32; --wood2:#b07a42; --green:#5aa335; --green2:#3f7f25; --red:#d8463a; --gold:#f2c23a;
+  --blue:#4f7fb8; --shadow:rgba(40,25,10,.35);
+  --font:"Nunito","Varela Round","Trebuchet MS","Segoe UI",Roboto,system-ui,sans-serif;
+}
+/* one size of type for both screens of a folding phone: the small outer one and the wide inner one */
+html{font-size:clamp(12.5px,min(3.5vw,2.35vh),19px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#3a6a34;font-family:var(--font);color:var(--ink);touch-action:none;overscroll-behavior:none}
+canvas#game{position:fixed;top:0;right:0;bottom:0;left:0;display:block;touch-action:none}
+#safe{position:fixed;top:env(safe-area-inset-top);right:env(safe-area-inset-right);bottom:env(safe-area-inset-bottom);left:env(safe-area-inset-left);pointer-events:none;visibility:hidden}
+.ico{width:1.6rem;height:1.6rem;vertical-align:middle;object-fit:contain;pointer-events:none}
+.ico.sm{width:1.15rem;height:1.15rem}.ico.lg{width:2.5rem;height:2.5rem}
+.hidden{display:none!important}
+
+/* ---------- buttons */
+.btn{font:inherit;font-weight:800;color:var(--ink);border:2px solid var(--ink);border-radius:.8rem;padding:.45rem .9rem;
+  background:linear-gradient(#fffaf0,#f1dfb4);box-shadow:0 .22rem 0 var(--ink),0 .35rem .6rem var(--shadow);cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;gap:.35rem;font-size:.95rem;line-height:1.1;position:relative;top:0;transition:top .05s,box-shadow .05s;touch-action:none}
+.btn:active{top:.18rem;box-shadow:0 .04rem 0 var(--ink),0 .1rem .3rem var(--shadow)}
+.btn.green{background:linear-gradient(#8fd06a,#4f9a30);color:#fff;text-shadow:0 1px 0 #2a5a18}
+.btn.red{background:linear-gradient(#f08070,#c8382a);color:#fff;text-shadow:0 1px 0 #6a1a10}
+.btn.gold{background:linear-gradient(#ffe48a,#e8aa2a)}
+.btn.on{background:linear-gradient(#8fd06a,#4f9a30);color:#fff}
+.btn[disabled],.btn.dis{filter:grayscale(.7) brightness(.92);opacity:.6}
+.btn.wide{width:100%;margin-top:.6rem}
+
+/* ---------- title */
+#title{position:fixed;top:0;right:0;bottom:0;left:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:30;padding:1rem;
+  background:radial-gradient(ellipse at center,rgba(255,240,200,.05) 20%,rgba(30,20,10,.55) 100%)}
+.logo{text-align:center;margin-bottom:1.6rem;animation:float 4s ease-in-out infinite}
+.logo h1{margin:0;font-size:clamp(2.6rem,13vw,5rem);font-weight:900;letter-spacing:.02em;color:#fff6dc;line-height:.95;
+  -webkit-text-stroke:.12em var(--ink);paint-order:stroke fill;text-shadow:0 .08em 0 var(--ink),0 .18em .4em rgba(0,0,0,.4)}
+.logo h1 span{color:#ffd06a;white-space:nowrap}
+.logo .sub{display:inline-block;margin-top:.8rem;background:var(--paper);border:2px solid var(--ink);border-radius:2rem;padding:.25rem 1rem;font-weight:800;color:var(--ink2);box-shadow:0 .2rem 0 var(--ink)}
+.logo .minifolks{display:flex;justify-content:center;gap:.3rem;margin-bottom:.4rem}
+.logo .minifolks img{width:2.9rem;height:3.3rem;animation:hop 1.2s ease-in-out infinite}
+.logo .minifolks img:nth-child(2){animation-delay:.15s}.logo .minifolks img:nth-child(3){animation-delay:.3s}.logo .minifolks img:nth-child(4){animation-delay:.45s}.logo .minifolks img:nth-child(5){animation-delay:.6s}
+@keyframes hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-.6rem)}}
+@keyframes float{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-.4rem) rotate(1deg)}}
+.menu{display:flex;flex-direction:column;gap:.8rem;min-width:15rem}
+.menu .btn{font-size:1.2rem;padding:.75rem 1.2rem}
+.ver{position:fixed;bottom:calc(.4rem + env(safe-area-inset-bottom));right:calc(.8rem + env(safe-area-inset-right));color:#fff6dc;opacity:.7;font-size:.75rem;font-weight:700;z-index:31}
+body.land .logo{margin-bottom:.8rem}body.land .logo h1{font-size:clamp(2.2rem,11vh,4rem)}
+
+/* ---------- hud */
+#hud{position:fixed;top:0;right:0;bottom:0;left:0;pointer-events:none;z-index:10}
+body.title #hud{visibility:hidden}
+.pill{display:flex;align-items:center;gap:.3rem;background:var(--paper);border:2px solid var(--ink);border-radius:2rem;padding:.15rem .65rem .15rem .2rem;
+  font-weight:900;font-size:1rem;box-shadow:0 .2rem 0 var(--ink),0 .3rem .6rem var(--shadow);white-space:nowrap;pointer-events:auto}
+.pill .ico{width:1.6rem;height:1.6rem}
+.bar{height:.55rem;background:#d8c49a;border:1.5px solid var(--ink);border-radius:1rem;overflow:hidden;flex:1}
+.bar > i{display:block;height:100%;width:0;background:linear-gradient(#9ad870,#4f9a30);border-radius:1rem;transition:width .25s}
+.bar.gold > i{background:linear-gradient(#ffe48a,#e8aa2a)}
+#topbar{position:absolute;top:calc(.45rem + env(safe-area-inset-top));left:calc(.45rem + env(safe-area-inset-left));right:calc(.45rem + env(safe-area-inset-right));display:flex;gap:.4rem;align-items:stretch}
+#purse{display:flex;flex-direction:column;gap:.4rem;justify-content:space-between;min-width:6.4rem}
+#luckPill{cursor:pointer}#luckPill .bar{min-width:2rem}#luckPill .ico.sm{width:1.05rem;height:1.05rem;margin-left:.1rem}
+.goal{flex:1;min-width:0;background:var(--paper);border:2px solid var(--ink);border-radius:1rem;padding:.3rem .6rem;box-shadow:0 .2rem 0 var(--ink),0 .3rem .6rem var(--shadow);cursor:pointer;pointer-events:auto;display:flex;flex-direction:column;justify-content:center}
+.goal .gt{font-weight:900;font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.goal .gt b{display:inline-block;background:var(--ink);color:var(--paper);border-radius:1rem;min-width:1.3rem;text-align:center;padding:0 .3rem;font-size:.8rem}
+.goal .tier{color:var(--ink2);font-size:.8rem}
+.goal .reqs{display:flex;gap:.2rem .6rem;flex-wrap:wrap;margin-top:.2rem}
+.req{display:flex;align-items:center;gap:.25rem;font-size:.78rem;font-weight:800;flex:1;min-width:6.2rem}
+.req .ico{width:1.25rem;height:1.25rem}
+.req span{min-width:2.3rem;text-align:right}
+#menuBtn{align-self:flex-start;padding:.3rem;border-radius:.8rem;pointer-events:auto}
+#menuBtn .ico{width:1.7rem;height:1.7rem}
+
+#toolbar{position:absolute;left:calc(.4rem + env(safe-area-inset-left));right:calc(.4rem + env(safe-area-inset-right));bottom:calc(.4rem + env(safe-area-inset-bottom));display:flex;gap:.4rem;align-items:stretch;pointer-events:auto;
+  background:linear-gradient(#b98548,#8a5a32);border:2px solid var(--ink);border-radius:1rem;padding:.4rem .4rem .55rem;box-shadow:0 .25rem 0 var(--ink),0 .4rem .8rem var(--shadow)}
+#slots{flex:1;min-width:0;display:flex;gap:.4rem;overflow-x:auto;scrollbar-width:none;padding-bottom:.25rem;margin-bottom:-.25rem;touch-action:none}
+#slots::-webkit-scrollbar{display:none}
+.btn.tool{flex-direction:column;gap:.1rem;padding:.3rem .35rem .25rem;font-size:.66rem;min-width:3.5rem;border-radius:.7rem;flex:0 0 auto;white-space:nowrap}
+.btn.tool .ico{width:2rem;height:2rem}
+.btn.tool.slot{flex:1 1 0;min-width:0;max-width:4.8rem}
+.btn.tool.slot span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.btn.tool.empty{filter:grayscale(.8) brightness(.9);opacity:.6}
+.btn.tool.big{background:linear-gradient(#ffe48a,#e8aa2a)}
+#hillsBtn.big{background:linear-gradient(#8fd06a,#4f9a30);color:#fff;text-shadow:0 1px 0 #2a5a18}
+.badge{position:absolute;top:-.4rem;right:-.3rem;min-width:1.15rem;height:1.15rem;padding:0 .2rem;border-radius:1rem;background:var(--paper);border:2px solid var(--ink);font-style:normal;font-size:.68rem;font-weight:900;line-height:.92rem;text-align:center;color:var(--ink)}
+#shedBadge{background:var(--red);color:#fff}
+
+/* a phone on its side, or the inner screen turned: the bars move to the sides and the hill keeps its full height */
+body.land #topbar{right:auto;bottom:calc(.45rem + env(safe-area-inset-bottom));flex-direction:column;width:11rem;align-items:stretch}
+body.land #purse{flex-direction:column;justify-content:flex-start}
+body.land .goal{flex:0 0 auto}
+body.land .req{min-width:100%}
+body.land #menuBtn{margin-top:auto}
+body.land #toolbar{left:auto;top:calc(.45rem + env(safe-area-inset-top));flex-direction:column;width:5.4rem;padding:.4rem}
+body.land #slots{flex-direction:column;overflow-x:hidden;overflow-y:auto;padding:.35rem .3rem 0 0;margin:0}
+body.land .btn.tool{min-width:0}
+body.land .btn.tool.slot{flex:0 0 auto;max-width:none}
+
+/* ---------- notes */
+#toasts{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(6.6rem + env(safe-area-inset-bottom));width:min(26rem,92vw);display:flex;flex-direction:column;gap:.4rem;align-items:center;pointer-events:none;z-index:14}
+body.land #toasts{left:calc(.45rem + env(safe-area-inset-left));transform:none;bottom:calc(3.6rem + env(safe-area-inset-bottom));width:11rem}
+body.land .toast{font-size:.8rem;padding:.4rem .5rem}
+.toast{pointer-events:auto;background:var(--paper);border:2px solid var(--ink);border-radius:1rem;padding:.45rem .8rem;font-weight:700;font-size:.9rem;line-height:1.3;text-align:center;box-shadow:0 .2rem 0 var(--ink),0 .4rem .8rem var(--shadow);animation:pop .25s ease-out;transition:opacity .3s,transform .3s}
+.toast.tip{background:#fffbe9;border-style:dashed}
+.toast.warn{background:#ffe3d8}
+.toast.out{opacity:0;transform:translateY(.5rem)}
+.toast .ico{width:1.3rem;height:1.3rem}
+@keyframes pop{from{transform:scale(.8);opacity:0}to{transform:scale(1);opacity:1}}
+#banner{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%);width:min(22rem,88vw);background:var(--paper);border:3px solid var(--ink);border-radius:1.4rem;padding:1rem 1.1rem 1.1rem;text-align:center;
+  box-shadow:0 .35rem 0 var(--ink),0 .8rem 1.6rem var(--shadow);pointer-events:auto;animation:pop .3s ease-out;z-index:15}
+#banner .bt{font-size:1.7rem;font-weight:900;color:var(--green2)}
+#banner .bs{font-size:1.3rem;font-weight:900;margin:.2rem 0 .4rem}
+#banner .bn{font-weight:700;font-size:.92rem;color:var(--ink2);line-height:1.3}
+#banner .row{display:flex;gap:.6rem;justify-content:center;margin-top:.8rem}
+
+/* ---------- panels */
+#panel{position:fixed;top:0;right:0;bottom:0;left:0;z-index:20;background:rgba(30,20,10,.45);display:flex;align-items:center;justify-content:center;pointer-events:auto;
+  padding:calc(.6rem + env(safe-area-inset-top)) calc(.6rem + env(safe-area-inset-right)) calc(.6rem + env(safe-area-inset-bottom)) calc(.6rem + env(safe-area-inset-left))}
+.sheet{width:min(30rem,100%);max-height:100%;display:flex;flex-direction:column;background:var(--paper);border:3px solid var(--ink);border-radius:1.3rem;box-shadow:0 .35rem 0 var(--ink),0 .8rem 1.6rem var(--shadow);animation:pop .2s ease-out;overflow:hidden}
+.sheet header{display:flex;align-items:center;gap:.5rem;padding:.5rem .6rem .5rem .9rem;background:var(--paper2);border-bottom:2px solid var(--ink);font-weight:900;font-size:1.15rem}
+.sheet header span{flex:1}
+.sheet header .btn{padding:.25rem .6rem;font-size:1rem}
+#panelBody{padding:.6rem .7rem .8rem;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain}
+.rowc{display:flex;align-items:center;gap:.6rem;padding:.5rem .15rem;border-bottom:1.5px dashed var(--paper3)}
+.rowc:last-of-type{border-bottom:0}
+.rowc .rt{flex:1;min-width:0;font-size:.95rem;line-height:1.3}
+.rowc .sm,.sm{font-size:.8rem;font-weight:600;color:var(--ink2)}
+.rowc.dim{opacity:.55}
+.rowc.here{background:#eef6d6;border-radius:.8rem;padding-left:.5rem;padding-right:.5rem}
+.rowc .btn{touch-action:manipulation}
+.btn.buy{min-width:4.6rem}
+.lv{font-size:.78rem;font-weight:800;color:var(--green2)}
+.tag{font-size:.75rem;font-weight:900;color:var(--green2);white-space:nowrap}
+.facts{font-size:.74rem;font-weight:800;color:var(--blue)}
+.foot{margin-top:.6rem;font-size:.78rem;font-weight:700;color:var(--ink2);text-align:center;line-height:1.4}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+.stats{margin-top:.9rem;font-size:.88rem;font-weight:700;line-height:1.9}
+.stats b{float:right}
+.how p{margin:.2rem 0 .7rem;font-size:.9rem;font-weight:600;line-height:1.4}
+
+#loading{position:fixed;top:0;right:0;bottom:0;left:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#3a6a34;color:#fff6dc;font-weight:900;font-size:1.4rem;padding:1rem;text-align:center}
+</style>
+</head>
+<body class="title">
+<canvas id="game"></canvas>
+<div id="safe"></div>
+
+<div id="hud">
+  <div id="topbar">
+    <div id="purse">
+      <div class="pill"><img class="ico" id="coinIco" alt=""><span id="coins">0</span></div>
+      <div class="pill" id="luckPill"><img class="ico" id="luckIco" alt=""><span id="luck">0</span><img class="ico sm" id="bellIco" alt=""><div class="bar gold"><i id="bellBar"></i></div></div>
+    </div>
+    <div class="goal" id="goal"></div>
+    <button class="btn" id="menuBtn"></button>
+  </div>
+  <div id="toasts"></div>
+  <div id="banner" class="hidden"></div>
+  <div id="toolbar">
+    <div id="slots"></div>
+    <button class="btn tool big" id="shedBtn"></button>
+    <button class="btn tool big" id="hillsBtn"></button>
+  </div>
+</div>
+
+<div id="panel" class="hidden"><div class="sheet"><header><span id="panelTitle"></span><button class="btn red" data-act="close">✕</button></header><div id="panelBody"></div></div></div>
+
+<div id="title">
+  <div class="logo">
+    <div class="minifolks" id="titleFolk"></div>
+    <h1>Minifolk<br><span>Windfall</span></h1>
+    <div class="sub">Shake the tree. Build the hill. Get lucky.</div>
+  </div>
+  <div class="menu" id="titleMenu"></div>
+</div>
+<div class="ver">v0.1</div>
+<div id="loading"><span>Climbing the tree…</span></div>
+
+<script>
+// Startup safety net, deliberately old-style JavaScript so it works on any WebView.
+(function () {
+  var shown = false;
+  function show(msg) {
+    if (shown || window.__booted) return; shown = true;
+    var el = document.getElementById('loading'); if (!el) return;
+    el.classList.remove('hidden');
+    el.innerHTML = '<span>Oh no, the tree would not shake.</span>' +
+      '<div style="font-size:.9rem;font-weight:700;max-width:34rem;margin-top:1rem;line-height:1.4">Error details (send these to whoever is fixing it):</div>' +
+      '<pre style="white-space:pre-wrap;font-size:.75rem;background:rgba(0,0,0,.3);padding:.8rem;border-radius:.6rem;max-width:90vw;text-align:left;user-select:text;-webkit-user-select:text">' +
+      String(msg).replace(/</g, '&lt;') + '\n\nSteps: ' + (window.__stage || []).join(' > ') +
+      '\nreadyState=' + document.readyState + ' size=' + innerWidth + 'x' + innerHeight + '\n' + navigator.userAgent.replace(/</g, '&lt;') + '</pre>';
+  }
+  window.__bootError = function (e) { show((e && (e.stack || e.message)) || e); };
+  window.addEventListener('error', function (e) { show((e.message || 'Script error') + (e.filename ? '\n' + e.filename.split('/').pop() + ':' + e.lineno : '')); });
+  // blocked or missing files don't raise normal errors; catch them in the capture phase
+  window.addEventListener('error', function (e) { var t = e.target; if (t && t !== window && (t.src || t.href)) show('Could not load file: ' + (t.src || t.href)); }, true);
+  window.addEventListener('unhandledrejection', function (e) { show(e.reason && (e.reason.stack || e.reason.message) || e.reason); });
+  setTimeout(function () { if (!window.__booted) show('Still loading after 30 seconds (no error was reported).'); }, 30000);
+  window.__stage = ['page start'];
+})();
+</script>
+<script src="js/phys.js"></script>
+<script src="js/data.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/art.js"></script>
+<script src="js/render.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
