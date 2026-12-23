@@ -259,9 +259,8 @@ function buy(k) {
 
 // ---------------------------------------------------------------- saving
 function saveGame() {
-  if (typeof localStorage === 'undefined') return;
   S.last = Date.now();
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { }
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { }        // no storage (private mode, a sandboxed frame, node): play on unsaved
 }
 function hasSave() { try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; } }
 function loadGame() {
